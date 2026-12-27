@@ -29,9 +29,11 @@
    - 四个颜色项分别输入命名色(`gold`)与十六进制(`#ffd700`)即时生效;非法输入显示"无效"并回退;"默认"按钮恢复出厂值。
 7. **MI2U 兼容**
    - 安装 MI2U 并开启 `replaceTopTable`:快捷差异仍能跟随 MI2U 悬停的建筑,注入模式写入 MI2U 的 `buildt` 表。
-8. **多语言**
+8. **TMI / 其他 `ContentInfoDialog` 替换模组兼容**
+   - 同时启用 TMI(Too Many Items)与 PatchViewer:打开被修改内容的信息对话框时,保留 TMI 按钮,同时正常显示 `原值 -> 新值` 差异;日志出现一次 `[PatchViewer] ContentInfoDialog was replaced by ...`。未修改内容无差异且 TMI 功能正常。
+9. **多语言**
    - 切换 zh_CN / zh_TW / en(及 es / fr / ru)检查设置标题与差异分组文案正常,无裸 key。
-9. **安卓包**
-   - 安装 `dist/PatchViewer-vX.Y.Z.jar`(含 `classes.dex`)于安卓设备,能加载并重复第 1–5 项关键操作。
-10. **聚合形态(改动 `init()` / `buildSettings()` 或 bundle 时必测)**
+10. **安卓包**
+    - 安装 `dist/PatchViewer-vX.Y.Z.jar`(含 `classes.dex`)于安卓设备,能加载并重复第 1–5 项关键操作。
+11. **聚合形态(改动 `init()` / `buildSettings()` 或 bundle 时必测)**
     - 回 Neon 同步(`python tools/update_submods.py --only pv --verify-build`)后,确认注入断言通过、Neon 总设置页出现 PatchViewer 分组且开关 key 复用生效。

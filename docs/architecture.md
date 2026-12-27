@@ -13,11 +13,11 @@ PatchViewer 是纯客户端的**只读内容检查工具**:在游戏加载数据
 主类只有一个:`patchviewer.PatchViewerMod`(`mod.json` 的 `main`),全部逻辑在这一个文件里。核心流程:
 
 1. **构造**:`setupDefaults()` 写入全部设置默认值;注册三个事件——`ClientLoadEvent`、`WorldLoadEvent`、`ResetEvent`,以及每帧的 `Trigger.uiDrawEnd`。
-2. **ClientLoadEvent**:`installDialogHook()` 把 `Vars.ui.content`(`ContentInfoDialog`)替换为一个子类实例,在原版 `show()` 之后追加差异渲染;`registerKeybinds()` 注册快捷键 `patchviewer-quick-view`(默认左 Alt,分类 patchviewer);`tryInitPlacementReflection()` 与 `probeMi2u()` 初始化反射探针;`Core.app.post(this::captureBaselineAtStartup)` 延迟抓取基线快照。
+2. **ClientLoadEvent**:`installDialogHook()` 在 `Vars.ui.content` 仍是原版 `ContentInfoDialog` 时替换为一个子类实例,在原版 `show()` 之后追加差异渲染(若已有其他模组替换为自定义子类则保留对方实例,改由 `syncContentDialogHook()` 在对话框显示后补丁);`registerKeybinds()` 注册快捷键 `patchviewer-quick-view`(默认左 Alt,分类 patchviewer);`tryInitPlacementReflection()` 与 `probeMi2u()` 初始化反射探针;`Core.app.post(this::captureBaselineAtStartup)` 延迟抓取基线快照。
 3. **init()**:注册设置分类 `@settings.patchviewer`(仅一次,`settingsAdded` 防重入;聚合形态下此调用被注入的守卫跳过,改由 Neon 总设置页接管)。
 4. **WorldLoadEvent**:`rebuildAfterSnapshots()` 重建"补丁后"快照并生成差异表(datapatch 在进图阶段生效,所以基线取启动时、after 取进图后)。
 5. **ResetEvent**:清空 after 快照、差异表并隐藏快捷 HUD。
-6. **uiDrawEnd(每帧)**:`updateQuickDisplay()` 决定是否显示快捷差异。
+6. **uiDrawEnd(每帧)**:`updateQuickDisplay()` 先调用 `syncContentDialogHook()` 处理被其他模组(TMI 等)替换的 `ContentInfoDialog`,再决定是否显示快捷差异。
 
 ## 快照与差异管线(数据流)
 
@@ -35,7 +35,7 @@ WorldLoadEvent  ─► rebuildAfterSnapshots    ─► afterSnapshots      (补�
 
 ## 差异展示的两个界面
 
-1. **数据库差异视图**:`installDialogHook()` 替换的 `ContentInfoDialog` 在原版 `show()` 后调用 `showPatched()`——**不重建**原版控件,只在被修改的属性行外包一层"基线 inset + `->` + 原 inset"(`wrapNativeStatInset`),文本差异则直接改写对应 Label。宽度不够时只让新值换行,箭头始终跟住旧值。
+1. **数据库差异视图**:`installDialogHook()` 替换的 `ContentInfoDialog` 在原版 `show()` 后调用 `showPatched()`;若 `Vars.ui.content` 已被其他模组(如 TMI,它在 `ClientLoadEvent` 后通过 `Time.runTask(0f)` 覆盖该字段)替换为自定义子类,则保留对方对话框以维持其按钮与 `show()` 逻辑,由每帧 `syncContentDialogHook()` 从标题区识别当前内容后补调 `showPatched()`——**不重建**原版控件,只在被修改的属性行外包一层"基线 inset + `->` + 原 inset"(`wrapNativeStatInset`),文本差异则直接改写对应 Label。宽度不够时只让新值换行,箭头始终跟住旧值。
 2. **快捷差异**:`uiDrawEnd` 每帧检查:开关开启、在局内、按住快捷键、无对话框/输入框抢占。目标查找顺序(`findQuickTarget`):MI2U `replaceTopTable` 悬停建筑(反射)→ 原版 `PlacementFragment` 的 hover/hover2/menuHoverBlock(反射)→ 鼠标下建筑 → 鼠标下单位。两种显示模式:
    - `cursor`:跟随鼠标的悬浮 HUD(`quickHud` ScrollPane,宽度/透明度/背景色可调)。
    - `buildinfo`:把差异表注入建造栏信息的 `topTable`(含 MI2U 接管时的 `buildt`)。
